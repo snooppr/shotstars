@@ -1,12 +1,13 @@
 ## Shotstars
 
-*********
+********
 **v5.0**
-*********
+********
 
 — Shotstars has switched to the updated GitHub API. Usernames have been removed
 (according to the new GitHub requirements, usernames have been replaced with numbers).
 The function of cross-detection of usernames in intersecting scanned repositories has been removed.
+Histogram N3 (stars motion by hour) has been removed.
 
 — With the free token, the scanning limits have been increased
 (previously it was impossible to scan repositories with > 40K stars, now there are no restrictions).
