@@ -22,7 +22,7 @@ import time
 import webbrowser
 
 from collections import Counter, defaultdict
-from concurrent.futures import ThreadPoolExecutor, as_completed, TimeoutError
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from plotly.offline import get_plotlyjs
 from rich.align import Align
 from rich.console import Console
@@ -39,7 +39,16 @@ local_tzone = time.tzname[time.localtime().tm_isdst]
 Android = True if hasattr(sys, 'getandroidapilevel') else False
 Windows = True if sys.platform == 'win32' else False
 Linux = True if Android is False and Windows is False else False
-__version__ = "v4.13"
+__version__ = "v5.0"
+
+
+try:
+    import readline
+    if hasattr(sys.stdin, 'reconfigure'):
+        sys.stdin.reconfigure(encoding='utf-8', errors='replace')
+except Exception:
+    pass
+
 
 
 if term_size.columns > 100 and term_size.lines > 34:
@@ -97,9 +106,9 @@ def main_cli():
 
     try:
         screen_banner()
-        console.print("Enter [bold green]url[/bold green] (Repository On GitHub) or '[bold green]history / clear[/bold green]': ",
-                      highlight=False, end="")
-        url_repo = input("")
+        console.print("Enter [bold green]url[/bold green] (Repository On GitHub) or '[bold green]history / clear[/bold green]'", highlight=False)
+        url_repo = input("> ")
+        url_repo = url_repo.replace('\ufffd', '').strip()
     except KeyboardInterrupt:
         try:
             name_os = f"{os.getlogin()}, "
@@ -116,10 +125,10 @@ def main_cli():
         if "shotstars" in url_repo.lower(): 
             with console.status("[bold blue] 💡 An Easter egg has been discovered...", spinner='noise'):
                 try:
-                    r_east = requests.get(url="https://pepy.tech/projects/shotstars?timeRange=threeMonths&category=version" + \
-                                              "&includeCIDownloads=true&granularity=daily&viewType=line", 
+                    r_east = requests.get(url="https://pepy.tech/projects/shotstars?timeRange=threeMonths&category=" + \
+                                              "version&includeCIDownloads=true&granularity=weekly&viewType=line&versions=Total%2C4.*%2C2.*",
                                           headers = {'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64; rv:' + \
-                                                     f'{random.randint(119, 127)}.0) Gecko/20100101 Firefox/121.0'}, timeout=7)
+                                                     f'{random.randint(119, 127)}.0) Gecko/20100101 Firefox/121.0'}, timeout=20)
                     r_east_ = re.search(r'totalDownloads\\":(\d+)', r_east.text)
                     if r_east_:
                         print('')
@@ -147,13 +156,9 @@ def main_cli():
             if not os.path.isfile(f"{path}/new.txt"):
                 shutil.rmtree(path, ignore_errors=True)
             win_exit()
-        elif os.path.exists(f"{path}/new.txt"):
+        else:
             global date_file_new, date
-            date_file_new = os.path.getmtime(f"{path}/new.txt")
-            date = time.strftime('%Y-%m-%d_%H:%M', time.localtime(date_file_new))
-            d = datetime.datetime.today() - datetime.datetime.fromtimestamp(date_file_new)
-            console.print(f"\nRepository '{repo}' was last checked ->  {date} ({d.days} days)")
-            a = shutil.copy(f"{path}/new.txt", f"{path}/old.txt")
+
             if os.path.isfile(f"{path}/all_gone_stars.html") is False:
                 html_mark(all_stars=f"{path}/all_gone_stars.html")
             if os.path.isfile(f"{path}/all_new_stars.html") is False:
@@ -165,25 +170,46 @@ def main_cli():
                 if Linux: # снятие исполняемого бита для shotstars_cli.bin build версии.
                     os.chmod(f"{path.replace(repo, '')}/stars.jpg", 0o644)
 
-            his()
-            check_token()
-            parsing(diff=True)
-        else:
-            console.print(f"\n[bold green]A new repository has been added to the tracking " + \
-                          f"database: '[/bold green][cyan]{repo}[/cyan][bold green]'.\nOn subsequent/re-scanning of the " + \
-                          f"repository, ShotStars will calculate the rest of the analytics.[/bold green]", highlight=False)
+            if os.path.exists(f"{path}/new.txt"):
+                date_file_new = os.path.getmtime(f"{path}/new.txt")
+                date = time.strftime('%Y-%m-%d_%H:%M', time.localtime(date_file_new))
+                d = datetime.datetime.today() - datetime.datetime.fromtimestamp(date_file_new)
+                console.print(f"\nRepository '{repo}' was last checked ->  {date} ({d.days} days)")
+                shutil.copy(f"{path}/new.txt", f"{path}/old.txt")
 
-            his()
-            check_token()
-            parsing()
+                his()
+                check_token()
+                parsing(diff=True)
+            else:
+                date_file_new = time.time()
+                date = time.strftime('%Y-%m-%d_%H:%M', time.localtime(date_file_new))
+                console.print(f"\n[bold green]A new repository has been added to the tracking " + \
+                              f"database: '[/bold green][cyan]{repo}[/cyan][bold green]'.\nOn subsequent/re-scanning of the " + \
+                              f"repository, ShotStars will calculate star changes (New / Gone).[/bold green]", highlight=False)
+
+                his()
+                check_token()
+                parsing(diff=False)
     except KeyboardInterrupt:
         console.print(f"\n[bold red][italic]Interrupt[/italic][/bold red]")
         os.kill(os.getpid(), signal.SIGBREAK if Windows else signal.SIGKILL)
 
 
-#Патч для wayland.
-if Linux and not os.environ.get('BROWSER') and shutil.which('xdg-open'):
-    os.environ['BROWSER'] = 'xdg-open'
+# Патч для wayland/qt6 + защита от подмены библиотек pyinstaller
+if Linux and shutil.which("xdg-open"):
+    class CleanXdgOpen(webbrowser.BaseBrowser):
+        def open(self, url, new=0, autoraise=True):
+            env = os.environ.copy()
+            if "LD_LIBRARY_PATH_ORIG" in env: # системный путь библиотек вместо /tmp/_MEI...
+                env["LD_LIBRARY_PATH"] = env["LD_LIBRARY_PATH_ORIG"]
+            else:
+                env.pop("LD_LIBRARY_PATH", None)
+
+            subprocess.Popen(["xdg-open", url], env=env)
+            return True
+
+    os.environ.pop("BROWSER", None)
+    webbrowser.register("xdg-open-clean", None, CleanXdgOpen(), preferred=True)
 
 
 def screen_banner():
@@ -250,66 +276,10 @@ def autoclean():
 
     win_exit()
 
-
-def cross_user_detect(base_users):
-    """
-    Последовательно читаем файлы с указанным именем из ВСЕХ подкаталогов,
-    находим минимум 2-х перекрестных user-ов, встречающихся более чем в одном файле.
-    """
-    cross_user = defaultdict(set)
-    base_dir = os.path.dirname(path)
-
-    for dir_ in os.scandir(base_dir):
-        if dir_.is_dir():
-            subfile_path = os.path.join(dir_.path, "new.txt")
-            if os.path.isfile(subfile_path):
-                with open(subfile_path, 'r', encoding='utf-8') as f:
-                    git_users = set(f.read().splitlines())
-                    for user in base_users:
-                        if user in git_users:
-                            cross_user[user].add(dir_.name)
-
-    common_users = {} # Фильтруем user/repo до 2-х и боле резуьтатов (ключи: user, значения: кортежи-repo).
-    common_repo = set()
-    for k, v in cross_user.items():
-        if len(v) > 1:
-            common_repo.update(v)
-            common_users[k] = tuple(sorted(list(v)))
-
-    common_repo.discard(repo)
-
-    if common_users:
-        console.rule(f"[bold blue]cross-users ({len(common_users)}), regarding the repository ({repo})[/bold blue]", characters="#")
-        print("")
-        console.print(Panel.fit(f"[yellow]([/yellow]{repo}[yellow])[/yellow] VS [yellow]([/yellow]{', '.join(common_repo)}[yellow])[/yellow]",
-                                title=f"cross-users found in repositories (1 VS {len(common_repo)})",
-                                border_style="magenta"))
-
-        padding = 0 if Android else (0, 1)
-        table_his = Table(title=f"\n[bold red]CROSS-USERS (in CLI = max 5 users, in HTML = full users)[/bold red]",
-                          title_justify="center", header_style='bold red', style="bold red", padding=padding, show_lines=True)
-        table_his.add_column("N", justify="left", style="bold green", no_wrap=False)
-        table_his.add_column("Q/S", justify="left", style="red", no_wrap=False)
-        table_his.add_column("GitHub username", justify="left", style="bold blue", overflow="fold", no_wrap=False)
-        table_his.add_column("GitHub repositories", justify="left", style="bold yellow", overflow="fold", no_wrap=False)
-
-        sorted_items = sorted(common_users.items(), key=lambda item: (-len(item[1]), item[0]))
-        for N, (username, repository) in enumerate(sorted_items[:5], 1):
-            table_his.add_row(str(N), str(len(repository)), f'https://github.com/{username}', ", ".join(repository))
-        console.print(table_his)
-
-        with open(os.path.join(os.path.dirname(path), "dynamic_crossusers.txt"), "w", encoding="utf-8") as f:
-            f.write(f"<dynamically updated file>\n\n")
-            f.write(f"CROSS-USERS [regarding the repository: {repo}]:: {len(common_users)} users\n")
-            f.write(f"CROSS-USERS [found in repositories: 1 VS {len(common_repo)}]:: ({repo}) VS ({', '.join(common_repo)}) repositories\n\n")
-            for username, repository in sorted_items:
-                print(f"https://github.com/{username} ({len(repository)}):\n  ", '\n   '.join(repository), '\n', file=f)
-
-
 def agregated_date(filename):
     """
     Читаем HTML-файл, извлекаем и агрегируем данные: дата и кол-во users (для расчета 'gone stars').
-    Либо возвращаем реальный парсинг по github-api (new stars).
+    Либо возвращаем реальный парсинг по github-api (new stars). API-Github изменился...
     """
     if isinstance(filename, list):
         return filename
@@ -358,14 +328,14 @@ def plt_histogram(data, color, title=None, special=None):
     print("")
 
 
-def generate_plots(aggregated_data, source_filename, day_week_stars,
-                   months_stars, years_stars, hours_stars,
-                   mean_year, mean_days, dif_date):
+def generate_plots(aggregated_data, source_filename, day_week_stars, months_stars, years_stars, mean_year, mean_days, dif_date):
     """Генерация CLI и HTML графиков"""
     if not aggregated_data:
         return None
     elif isinstance(aggregated_data, list):
         aggregated_data1, aggregated_data2 = aggregated_data
+        if not aggregated_data1:
+            return None
         dates_for_plot, counts_for_plot = calc_stars(aggregated_data1)
         dates_for_plot2, counts_for_plot2 = calc_stars(aggregated_data2)
     else:
@@ -384,7 +354,7 @@ def generate_plots(aggregated_data, source_filename, day_week_stars,
             plt_cli.clear_figure()
             plt_cli.date_form('Y-m-d')
             plt_cli.xlabel("Date")
-            plt_cli.ylabel("Q Users")
+            plt_cli.ylabel("Q Stars")
             plt_cli.grid(True, True)
             plt_cli.ticks_color('yellow')
 
@@ -410,7 +380,6 @@ def generate_plots(aggregated_data, source_filename, day_week_stars,
                 plt_histogram(years_stars, title="all stars by YEAR", color=202)
                 plt_histogram(months_stars, title="all stars by MONTH", color="orange")
                 plt_histogram(day_week_stars, title="all stars by DAYS OF THE WEEK", color=91)
-                plt_histogram(hours_stars, title="all stars by HOUR", color="blue", special=True)
 
             print("")
         except Exception:
@@ -472,7 +441,7 @@ def generate_plots(aggregated_data, source_filename, day_week_stars,
                                width=None, height=None)
 
             x, y = map(list, zip(*months_stars))
-            perc_m = [round((p / sum(y)) * 100, 1) for p in y]
+            perc_m = [round((p / sum(y)) * 100, 1) if sum(y) else 0 for p in y]
             fig3 = plt_html.Figure([plt_html.Bar(y=y, x=x, name='Month', opacity=0.90, customdata=perc_m,
                                                  hovertemplate=("<b>Month:</b> %{x}<br><b>Stars:</b> %" + \
                                                                 "{y}___(%{customdata}%)<extra></extra>"),
@@ -487,7 +456,7 @@ def generate_plots(aggregated_data, source_filename, day_week_stars,
                                plot_bgcolor=plot_bgcolor, paper_bgcolor=paper_bgcolor)
 
             x, y = map(list, zip(*years_stars))
-            perc_y = [round((p / sum(y)) * 100, 1) for p in y]
+            perc_y = [round((p / sum(y)) * 100, 1) if sum(y) else 0 for p in y]
             fig4 = plt_html.Figure([plt_html.Bar(y=y, x=x, name='Year', customdata=perc_y,
                                                  hovertemplate=("<b>Year:</b> %{x}<br><b>Stars:</b> %" + \
                                                                 "{y}___(%{customdata}%)<extra></extra>"),
@@ -508,36 +477,8 @@ def generate_plots(aggregated_data, source_filename, day_week_stars,
                                hoverlabel=dict(bgcolor='lightgray', font_color='black'),
                                barmode='overlay', plot_bgcolor=plot_bgcolor, paper_bgcolor=paper_bgcolor)
 
-
-            x, y = map(list, zip(*hours_stars))
-            perc_h = [round((p / sum(y)) * 100, 1) for p in y]
-            fig5 = plt_html.Figure([plt_html.Bar(y=x, x=y, name='Hours', orientation='h', customdata=perc_h,
-                                                 hovertemplate=("<b>Hours:</b> %{y}<br><b>Stars:</b> %" + \
-                                                                "{x}___(%{customdata}%)<extra></extra>"),
-                                                 marker=dict(color='blue')),
-                                    plt_html.Scatter(x=[None, None], y=[None, None], yaxis='y2', showlegend=False,
-                                                     hoverinfo='skip', marker=dict(opacity=0), line=dict(width=0))])
-
-            fig5.update_layout(title=f"Histogram N4. Star Hour (distribution of stars by <b>hour, {local_tzone} time zones</b>), " + \
-                                     f"repository '<b>{repo}</b>' " + \
-                                     f"␥ Created with <a href='https://github.com/snooppr/shotstars'>Shotstars software</a>.",
-                               font=dict(color=color), shapes=shapes,
-                               xaxis_title="Quantity stars", yaxis_title="24 hour time format",
-                               yaxis=dict(tickmode='array', tickvals=list(range(24)), gridcolor='lightgray',
-                                          gridwidth=1, griddash='dash', showgrid=True, zeroline=False,
-                                          ticktext=[f"{h:02d}:00" for h in range(24)], dtick=1, range=[23.5,-0.5]),
-                               xaxis=dict(gridcolor='lightgray'),
-                               yaxis2=dict(title='12 hour time format', overlaying='y', side='right',
-                                           visible=True, showline=False, zeroline=False, showgrid=False,
-                                           tickmode='array', tickvals=list(range(24)),
-                                           ticktext=[f"{(h%12 or 12):02d}:00 {'AM' if h<12 else 'PM'}" for h in range(24)],
-                                           dtick=1, range=[23.5,-0.5]),
-                               hoverlabel=dict(bgcolor='lightgray', font_color='black'), showlegend=False,
-                               plot_bgcolor=plot_bgcolor, paper_bgcolor=paper_bgcolor)
-
-
             x, y = map(list, zip(*day_week_stars))
-            perc_dw = [round((p / sum(y)) * 100, 1) for p in y]
+            perc_dw = [round((p / sum(y)) * 100, 1) if sum(y) else 0 for p in y]
             fig6 = plt_html.Figure([plt_html.Bar(y=x, x=y, name='Day of the week', orientation='h', customdata=perc_dw,
                                                  hovertemplate=("<b>Day of the week:</b> %{y}<br><b>Stars:</b> %" + \
                                                                 "{x}___(%{customdata}%)<extra></extra>"),
@@ -553,12 +494,10 @@ def generate_plots(aggregated_data, source_filename, day_week_stars,
                                hoverlabel=dict(bgcolor='lightgray', font_color='black'),
                                plot_bgcolor=plot_bgcolor, paper_bgcolor=paper_bgcolor)
 
-
             plot_html = fig.to_html(full_html=False, include_plotlyjs=False)
             plot_html2 = fig2.to_html(full_html=False, include_plotlyjs=False)
             plot_html3 = fig3.to_html(full_html=False, include_plotlyjs=False)
             plot_html4 = fig4.to_html(full_html=False, include_plotlyjs=False)
-            plot_html5 = fig5.to_html(full_html=False, include_plotlyjs=False)
             plot_html6 = fig6.to_html(full_html=False, include_plotlyjs=False)
 
             with open(f"{path}/graph_{base_filename}", 'w', encoding='utf-8') as f:
@@ -621,10 +560,6 @@ def generate_plots(aggregated_data, source_filename, day_week_stars,
         {plot_html6}
     </div>
 
-    <div class="plot-container">
-        {plot_html5}
-    </div>
-
     <script>
         function fadeOutMessage() {{
             const message = document.getElementById('night-mode-message');
@@ -637,7 +572,6 @@ def generate_plots(aggregated_data, source_filename, day_week_stars,
 </html>""")
     except Exception as e:
          console.print(f"[bold red]HTML Graph for graph_{base_filename} — not created | {e}[/bold red]")
-
 
 def backup_table():
     "Бэкап истории таблицы сканирований, в случае перехода на обновленную версию Shotstars v2.0+."
@@ -681,7 +615,7 @@ def his(check_file=False, history=False):
 
             dict_urls = {}
             for num, (url, his_date) in enumerate(his_dict.items(), 1):
-                try: #In Shotstars version 2.0 the table format has been changed.
+                try:
                     stars = str(his_date[1])
                 except Exception:
                     his_file.close()
@@ -786,20 +720,25 @@ def finish(token, stars=None, report=None):
 
 def limited(req, token):
     """Расчет времени снятия лимита Github-API."""
-    headers_time = int(req.headers.get('X-RateLimit-Reset')) + 60
-    minut = datetime.datetime.fromtimestamp(headers_time) - datetime.datetime.today()
-    minut = int(minut.seconds / 60)
-    console.print("\n[bold red]Attention! The API limit has probably been exceeded, the block will presumably be lifted:",
-                  time.strftime('%Y-%m-%d_%H:%M', time.localtime(headers_time)), f"::: ({minut} min.)")
+    reset_ts = req.headers.get('X-RateLimit-Reset') if req is not None else None
+    if reset_ts:
+        headers_time = int(reset_ts) + 60
+        minut = datetime.datetime.fromtimestamp(headers_time) - datetime.datetime.today()
+        minut = max(0, int(minut.total_seconds() / 60))
+        console.print("\n[bold red]Attention! The API limit has probably been exceeded, the block will presumably be lifted:",
+                      time.strftime('%Y-%m-%d_%H:%M', time.localtime(headers_time)), f"::: ({minut} min.)")
+    else:
+        console.print("\n[bold red]Attention! GitHub API rate limit exceeded or access restricted.[/bold red]")
+
     if token == "None":
-        format_message3 = "[!] Shotstars does not process repositories with stars > 6K+ without a github token " + \
-                          "by default. Using a free GitHub token, the limits are significantly increased (500K+ stars/hour or " + \
-                          "max scanned repository with 40K stars). " + \
+        format_message3 = "[!] Without a GitHub token, the API limit is 'X' requests/hour per IP. " + \
+                          "Using a free GitHub token removes the low hourly request limit. " + \
                           "View Readme: https://github.com/snooppr/shotstars#%EF%B8%8F-github-restrictions"
-        console.print(Panel.fit("Limitations: ~limit max '30 requests/hour' or '6000 stars/hour'", title="GitHub API/No Token"))
+        console.print(Panel.fit(f"status_code=[red]{req.status_code}[/red] / shot=[red]{req.headers.get('X-RateLimit-Remaining')}[/red] / text={req.text}",
+                                title="GitHub API/No Token"))
         console.print(f"\n[bold yellow]{format_text(format_message3)}[/bold yellow]")
     else:
-        console.print(Panel.fit("Limitations: ~limit max '500K stars/hour'", title="GitHub API/Token Used"))
+        console.print(Panel.fit("Limitations: You have exceeded the limit (token used)", title="GitHub API/Token Used"))
 
     win_exit()
 
@@ -842,10 +781,9 @@ def html_mark(all_stars):
 def html_rec(file_html, diff_lst, table):
     file_html.write("<ol>")
 
-    for N, username in enumerate(diff_lst, 1):
-        table.add_row(f"{N}.", f'https://github.com/{username}')
-        file_html.write(f"\n<li><span class='shad'><a target='_blank' " + \
-                        f"href='https://github.com/{username}'>{username}</a></span></li>")
+    for N, star_entry in enumerate(sorted(diff_lst), 1):
+        table.add_row(f"{N}.", star_entry)
+        file_html.write(f"\n<li><span class='shad'>{escape_html(star_entry)}</span></li>")
     file_html.write("\n</ol>")
     return table
 
@@ -869,7 +807,7 @@ def gener_his_html(diff_lst_dn, html_name, title, stars):
                 dig_tag = line.split(sep='users__', maxsplit=1)[1]
                 all_gone_stars += int("".join(dig for dig in list(dig_tag) if dig.isdigit()))
 
-        per_dn_all = round(all_gone_stars * 100 / stars, 2)
+        per_dn_all = round(all_gone_stars * 100 / stars, 2) if stars else 0
 
         SN = "+" if "new" in html_name else "-"
         S = "🌟" if "new" in html_name else "💫"
@@ -882,19 +820,6 @@ def gener_his_html(diff_lst_dn, html_name, title, stars):
             if "</body></html>" in i:
                 index_markup = f_lst.index(i)
                 f_lst[index_markup] = ''
-            if "<h3>Duplicate_Users" in i:
-                index_dup = f_lst.index(i)
-                f_lst[index_dup] = ''
-# Расчет дубликатов пользователей.
-    user_his = [user.rsplit("</a></span></li>")[0].rsplit(">", 1)[1] for user in f_lst if "</a></span></li>" in user]
-    user_his.extend(diff_lst_dn)
-    dup_lst = Counter([i for i in user_his if user_his.count(i) > 1])
-
-    cnt = []
-    for k, v in sorted(dup_lst.items(), key=lambda x: x[1], reverse=True):
-        cnt.append(f"(<a href='https://github.com/{k}'>{k}</a> ⇔ <i>{v}</i>)")
-    str_dup = "<p style='color: #f55700'><h4>None</h4></p>" if bool(cnt) is False else f"<p style='color: #cb2a00'>{'; '.join(cnt)}</p>"
-
 
     NG = "New" if "new" in html_name else "Gone"
     with open(html_name, "w", encoding="utf-8") as fw_gone_html:
@@ -902,12 +827,10 @@ def gener_his_html(diff_lst_dn, html_name, title, stars):
         fw_gone_html.write(f"\n📅 <i>Date Range Of {NG} Stars</i> <b>【<span class='color1'>{dif_time()}</span></b> " + \
                            f":: <span class='color2'>{date} — {time.strftime('%Y-%m-%d_%H:%M', time.localtime())}" + \
                            f"</span><b>】</b> users__<b>{len(diff_lst_dn)}</b>\n<ol>")
-        for username in diff_lst_dn:
-            fw_gone_html.write(f"\n<li><span class='shad'><a target='_blank' " + \
-                               f"href='https://github.com/{username}'>{username}</a></span></li>")
+        for star_entry in sorted(diff_lst_dn):
+            fw_gone_html.write(f"\n<li><span class='shad'>{escape_html(star_entry)}</span></li>")
 
-        fw_gone_html.write(f"\n</ol>\n<h3>Duplicate_Users:</h3>{str_dup}")
-        fw_gone_html.write("\n</body></html>")
+        fw_gone_html.write("\n</ol>\n</body></html>")
 
 
 def quartiles(cnt_sum, none_statistic=None, dif_date=None, months=None, month=False, year=False):
@@ -953,25 +876,29 @@ def parsing(diff=False):
 
     config.read(os.path.join(os.path.dirname(path), "config.ini"))
     token = config.get('Shotstars', 'token')
+    api_headers = {'Accept': 'application/vnd.github+json',
+                   'X-GitHub-Api-Version': '2026-03-10'}
     if token != "None":
-        head = {'User-Agent': f'Shotstars {__version__}', 'Authorization': f'Bearer {token}'}
+        head = {'User-Agent': f'Shotstars {__version__}', 'Authorization': f'Bearer {token}', **api_headers}
     elif token == "None":
-        head = {'User-Agent': f'Mozilla/5.0 (X11; Linux x86_64; rv:{random.randint(119, 127)}.0) Gecko/20100101 Firefox/121.0'}
+        head = {'User-Agent': f'Mozilla/5.0 (X11; Linux x86_64; rv:{random.randint(119, 127)}.0) Gecko/20100101 Firefox/121.0', **api_headers}
 
     try:
         req = my_session.get(f'https://api.github.com/repos/{repo_api}', headers=head, timeout=6)
         r = req.json()
     except Exception:
-        console.print('[bold red]Network error![/bold red]')
+        console.print(f"status_code={req.status_code} / shot={req.headers.get('X-RateLimit-Remaining')} / message={req.text}")
         win_exit()
 
-# Расчет кол-ва страниц для итераций.
+# Расчет кол-ва страниц для итераций (новый API отдает историю по неделям: 30 недель на страницу, макс. 100 страниц).
 # В случае сбоя проверка заголовка 'X-RateLimit-Reset' от сервера на предмет расчета времени до снятия ограничений.
     lst_lang = ["python", "c", "shell", "c++", "mdx", "javascript", "typescript", "erlang", "visual basic .net", "rust",
                 "julia", "scala", "elixir", "lua", "css", "kotlin", "html", "perl", "swift", "go", "ruby", "php", "c#",
                 "java", "dockerfile", "r", "powershell", "assembly", "pascal", "matlab"]
 
     try:
+        if req.status_code in (403, 429):
+            limited(req, token)
         if r.get('status') or (r.get('message') and "Not Found" in r.get('message')):
             raise ValueError("")
         stars = int(r.get("stargazers_count"))
@@ -982,7 +909,13 @@ def parsing(diff=False):
             b_gr_image = "visual%20basic%20.net" if b_gr_image == "visual basic .net" else b_gr_image
         except Exception:
             b_gr_image = "stars"
-        pages = (stars // 100) + 1
+
+        try:
+            created_dt = datetime.datetime.strptime(r.get("created_at").split("T")[0], "%Y-%m-%d")
+        except Exception:
+            created_dt = datetime.datetime.today() - datetime.timedelta(days=30)
+        weeks_alive = max(0, (datetime.datetime.today() - created_dt).days // 7)
+        pages = min((weeks_alive // 30) + 1, 100)
     except ValueError:
         console.print(f"\n[bold red]Check the entered[/bold red] [red]url[/red][bold red], " + \
                       f"it seems that such a repository does not exist:\n<[/bold red] [yellow]{url_repo}[/yellow] " + \
@@ -1018,21 +951,7 @@ def parsing(diff=False):
         console.print('[red]Check GitHub api (buggy).\nReport issue to developer: "https://github.com/snooppr/shotstars/issues"')
         win_exit()
 
-    if token == "None" and pages > 60:
-        format_message3 = "[!] Shotstars does not process repositories with stars > 6K+ without a github token " + \
-                          "by default. Using a free GitHub token, the limits are significantly increased (500K+ stars/hour or " + \
-                          "max scanned repository with 40K stars). " + \
-                          "View Readme: https://github.com/snooppr/shotstars#%EF%B8%8F-github-restrictions"
-        console.print(f"\n[bold yellow]{format_text(format_message3)}[/bold yellow]")
-        shutil.rmtree(path, ignore_errors=True)
-        win_exit()
-    elif token != "None" and pages > 400:
-        format_message4 = "[!] Using a github token, the maximum crawlable repository on Shotstars is limited to 40K stars."
-        console.print(f"\n[bold yellow]{format_text(format_message4)}[/bold yellow]")
-        shutil.rmtree(path, ignore_errors=True)
-        win_exit()
-
-# Обход и сохранение всех user's, которые ставили/снимали звезды репозиторию.
+# Многопоточный обход истории звёзд по неделям [{week, total, days[7]}].
     if Android:
         thread_max = pages if pages <= os.cpu_count() * 2 else 14
     else:
@@ -1040,42 +959,61 @@ def parsing(diff=False):
     executor = ThreadPoolExecutor(max_workers=thread_max)
 
     spinner = 'earth' if diff else 'material'
-    lst_new, lst_star_hours, futures, datestars_user = [], [], {}, defaultdict(set)
+    lst_new, futures, daily_stars = [], {}, defaultdict(int)
+    today_str = datetime.datetime.today().strftime('%Y-%m-%d')
+
     with console.status("[cyan]Working", spinner=spinner):
-        for page in range(1, pages+1):
-            futures[executor.submit(my_session.get, headers={**head, 'Accept': 'application/vnd.github.star+json'}, timeout=6,
-                                    url=f'https://api.github.com/repos/{repo_api}/stargazers?per_page=100&page={page}')] = None
+        for page in range(1, pages + 1):
+            futures[executor.submit(my_session.get, headers=head, timeout=10,
+                                    url=f'https://api.github.com/repos/{repo_api}/stargazers/history?per_page=30&page={page}')] = None
         try:
             for future in as_completed(futures):
-                data = future.result(timeout=12)
+                data = future.result(timeout=15)
+                if data.status_code in (403, 429):
+                    limited(data, token)
+                page_json = data.json()
+                if not isinstance(page_json, list):
+                    limited(data, token)
 
-                for num in data.json():
-                    git_username = num.get("user").get("login")
-                    lst_new.append(git_username)
-                    datestars_user[num.get("starred_at").split("T")[0]].add(git_username)
-
-                    time_h = datetime.datetime.strptime(num.get("starred_at"), '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=datetime.timezone.utc)
-                    lst_star_hours.append(time_h.astimezone().hour)
+                for week_item in page_json:
+                    try:
+                        week_ts = int(week_item.get("week"))
+                        days = week_item.get("days") or []
+                        week_start_dt = datetime.datetime.fromtimestamp(week_ts, tz=datetime.timezone.utc)
+                        for idx, day_stars in enumerate(days):
+                            day_stars_int = int(day_stars)
+                            if day_stars_int > 0:
+                                day_date = (week_start_dt + datetime.timedelta(days=idx)).strftime('%Y-%m-%d')
+                                if day_date <= today_str:
+                                    daily_stars[day_date] += day_stars_int
+                    except Exception:
+                        continue
 
                 futures.pop(future, None)
+        except requests.exceptions.RequestException:
+            console.print('[bold red]Network error![/bold red]')
+            win_exit()
         except Exception:
             limited(req, token)
+        finally:
+            try:
+                executor.shutdown(wait=False)
+            except Exception:
+                pass
 
-        try:
-            executor.shutdown()
-        except Exception:
-            pass
+    for d_str, count_s in sorted(daily_stars.items()):
+        for idx_s in range(1, count_s + 1):
+            lst_new.append(f"{d_str}  (#{idx_s})")
 
-# Сохранение даты и всех пользователей, добавивших звезды, в json.
-    json_date_users = {f"{d_}  ({len(u_)} stars)": [f"https://github.com/{_}" for _ in u_]
-                       for d_, u_ in sorted(datestars_user.items())}
-    with open(f"{path}/date_users.json", 'w', encoding='utf-8') as save_datestars_user:
-        json.dump(json_date_users, save_datestars_user, ensure_ascii=False, indent=2)
+# Сохранение даты и количества добавленных звезд в json.
+    json_date_stars = {d_: count_s for d_, count_s in sorted(daily_stars.items())}
+    with open(f"{path}/date_stars.json", 'w', encoding='utf-8') as save_datestars_user:
+        json.dump(json_date_stars, save_datestars_user, ensure_ascii=False, indent=2)
 
 # Статистика.
     start_date = datetime.datetime.strptime(created_at, "%Y-%m-%d")
     end_date = datetime.datetime.today()
-    Maximum_stars_in_date = Counter({date: len(users) for date, users in datestars_user.items()}) #data для 1-го гр. add_stars.
+    Maximum_stars_in_date = Counter(daily_stars) #data для 1-го гр. add_stars.
     dif_date = (end_date - start_date).days
 
     cumulative_datestars = Counter() #data для 2-го гр. add_stars.
@@ -1089,10 +1027,6 @@ def parsing(diff=False):
         date_str = start_date.strftime('%Y-%m-%d')
         _Maximum_stars_in_date.setdefault(date_str, 0)
         start_date += datetime.timedelta(days=1)
-
-    hours_stars = Counter(lst_star_hours)
-    [hours_stars.setdefault(i, 0) for i in range(24)]
-    hours_stars = sorted(hours_stars.items())
 
     sort_alldate_stars = sorted(_Maximum_stars_in_date.items(), key=lambda item: datetime.datetime.strptime(item[0], '%Y-%m-%d'))
 
@@ -1183,7 +1117,10 @@ def parsing(diff=False):
     Q1_print_y, Q1_Q3_print_y, Q3_print_y = quartiles(cnt_year_sum, none_statistic=none_statistic,
                                                       dif_date=dif_date, year=True)
 
-    max_stars, in_date = Maximum_stars_in_date.most_common(1)[0][-1], Maximum_stars_in_date.most_common(1)[0][0]
+    if Maximum_stars_in_date:
+        max_stars, in_date = Maximum_stars_in_date.most_common(1)[0][-1], Maximum_stars_in_date.most_common(1)[0][0]
+    else:
+        max_stars, in_date = 0, "—"
 
 ## Private stars
     private_stars = abs(stars - sum(cnt_month_sum.values()))
@@ -1243,13 +1180,16 @@ def parsing(diff=False):
     console.print(f"[cyan]Aggressive-marketing::[/cyan] {marketing_color}", highlight=False)
     console.print(f"[cyan]Fake-stars::[/cyan] {fuckstars}\n", highlight=False)
 
-# Сравнение списков пользователей после временных сканирований для обнаружения в них изменений.
+# Сравнение списков после временных сканирований для обнаружения в них изменений.
     with open(f"{path}/new.txt", "w", encoding="utf-8") as f_w:
         print(*lst_new, file=f_w, sep="\n")
 
+    diff_lst_dn, diff_lst_up = [], []
+    per_stars_dn, per_stars_up = 0, 0
+
     if diff:
-        with open(f"{path}/old.txt", "r") as f_r:
-            lst_old = f_r.read().split()
+        with open(f"{path}/old.txt", "r", encoding="utf-8") as f_r:
+            lst_old = f_r.read().splitlines()
 
         diff_lst_dn = list(set(lst_old) - set(lst_new)) # убывание звезд.
         diff_lst_up = list(set(lst_new) - set(lst_old)) # прибавление звезд.
@@ -1259,28 +1199,28 @@ def parsing(diff=False):
         if bool(diff_lst_up) is False:
             console.print("[bold black on white]NEW stars not detected")
 
-        per_stars_dn = round(len(diff_lst_dn) * 100 / stars, 2) # расчет % соотношения потерь звезд к общему рейтингу.
-        per_stars_up = round(len(diff_lst_up) * 100 / stars, 2) # расчет % соотношения прибавления звезд к общему рейтингу.
+        per_stars_dn = round(len(diff_lst_dn) * 100 / stars, 2) if stars else 0 # расчет % соотношения потерь звезд к общему рейтингу.
+        per_stars_up = round(len(diff_lst_up) * 100 / stars, 2) if stars else 0 # расчет % соотношения прибавления звезд к общему рейтингу.
 
 # Настройка таблиц для вывода на печать в CLI.
-        table_dn = Table(title=f"\n[yellow]Gone stars (-{per_stars_dn}%)\nin the last: {dif_time()}[/yellow]",
-                         title_justify="center", header_style='yellow', style="yellow", show_lines=True)
-        table_dn.row_styles = ["none", "dim"]
-        table_dn.add_column("N", justify="left", style="yellow", no_wrap=True)
-        table_dn.add_column("GONE STARS", justify="left", style="yellow", no_wrap=False)
+    table_dn = Table(title=f"\n[yellow]Gone stars (-{per_stars_dn}%)\nin the last: {dif_time()}[/yellow]",
+                     title_justify="center", header_style='yellow', style="yellow", show_lines=True)
+    table_dn.row_styles = ["none", "dim"]
+    table_dn.add_column("N", justify="left", style="yellow", no_wrap=True)
+    table_dn.add_column("GONE STARS", justify="left", style="yellow", no_wrap=False)
 
-        table_up = Table(title=f"\n[cyan]New stars (+{per_stars_up}%)\nin the last: {dif_time()}[/cyan]",
-                         title_justify="center", header_style='cyan', style="cyan", show_lines=True)
-        table_up.row_styles = ["none", "dim"]
-        table_up.add_column("N", justify="left", style="cyan", no_wrap=True)
-        table_up.add_column("NEW STARS", justify="left", style="cyan", no_wrap=False)
+    table_up = Table(title=f"\n[cyan]New stars (+{per_stars_up}%)\nin the last: {dif_time()}[/cyan]",
+                     title_justify="center", header_style='cyan', style="cyan", show_lines=True)
+    table_up.row_styles = ["none", "dim"]
+    table_up.add_column("N", justify="left", style="cyan", no_wrap=True)
+    table_up.add_column("NEW STARS", justify="left", style="cyan", no_wrap=False)
 
 # Сохранение/открытие HTML-отчета/печать CLI-таблиц с результатами, если такие имеются.
-        file_image = f"file://{os.path.join(path.replace(repo, ''), 'stars.jpg')}".replace('\\', '/')
-        with open(f"{path}/report.html", "w", encoding="utf-8") as file_html:
-            file_html.write("<!DOCTYPE html>\n<html lang='en'>\n\n<head>\n" + f"<title>💫({escape_html(repo)}) HTML-report</title>\n" + \
-                            "<meta charset='utf-8'>\n<style>\n" + \
-                            f"body {{background-size: cover;\n" + \
+    file_image = f"file://{os.path.join(path.replace(repo, ''), 'stars.jpg')}".replace('\\', '/')
+    with open(f"{path}/report.html", "w", encoding="utf-8") as file_html:
+        file_html.write("<!DOCTYPE html>\n<html lang='en'>\n\n<head>\n" + f"<title>💫({escape_html(repo)}) HTML-report</title>\n" + \
+                        "<meta charset='utf-8'>\n<style>\n" + \
+                        f"body {{background-size: cover;\n" + \
 """background-repeat: no-repeat; background-attachment: fixed}
 .but{display:inline-block; cursor: pointer; font-size:20px; text-decoration:none; padding:10px 20px;
 color:#2a21db; background:#bec0cc; border-radius:19px; border:2px solid #354251}
@@ -1296,103 +1236,106 @@ background: #595c61; opacity: 0.9; border-radius: 10px}
 transition: transform 0.15s}
 </style>
 </head>\n\n<body link="#6cccfb">\n""")
-            file_html.write(f"<h2 align='center' style='text-shadow: 0px 0px 13px #84d2ca' >{escape_html(url_repo)}</h2>\n" + \
-                            "<div class='textcols'>\n<div class='textcols-item'>\n" + \
-                            f"<h4 style='color:#32CD32'>🌟 New stars (+{per_stars_up}%):</h4>\n")
-
-            if bool(diff_lst_up):
-                table_up = html_rec(file_html, diff_lst_up, table_up)
-
-            file_html.write(f"\n<a class='but' href='file://{path}/all_new_stars.html' " + \
-                            "title='open history adding stars'>open history</a>\n" + \
-                            f"\n<a class='but' href='file://{path}/graph_all_new_stars.html' " + \
-                            "title='open all history adding stars'>open graphs (6)</a>\n" + \
-                            "</div>\n\n<div class='textcols-item'>\n<h4 style='color:#fc3f1d'>" + \
-                            f"💫 Gone stars (-{per_stars_dn}%):</h4>\n")
-
-            if bool(diff_lst_dn):
-                table_dn = html_rec(file_html, diff_lst_dn, table_dn)
-
-            sp = "<br>&nbsp;&nbsp;&nbsp;&nbsp;"
-            n_graph = '1' if os.path.isfile(f"{path}/graph_all_gone_stars.html") else "0"
-            file_html.write(f"\n<a class='but' href='file://{path}/all_gone_stars.html' " + \
-                            "title='open history gone stars'>open history</a>\n" + \
-                            f"\n<a class='but' href='file://{path}/graph_all_gone_stars.html' " + \
-                            f"title='open history of calculations gone stars'>open graph ({n_graph})</a>\n" + \
-                            "</div>\n</div>\n\n<br>\n<span class='donate' " + \
-                            "style='color: white; text-shadow: 0px 0px 20px #333333'>" + \
-                            f"<small><strong>\n💾 Size:: ~{size_repo} MB<br>\n" + \
-                            f"✨ GitHub-rating:: {stars} stars<br>\n" + \
-                            f"🌟 Peak-stars-in-date:: {max_stars} / {in_date}<br>\n" + \
-                            f"📈 The-trend-of-adding-stars (forecasting):: {trend}<br>\n" + \
-                            f"📅 Most-of-stars-d.w. / Smallest-of-stars-d.w.:: {high_stars_day_week} / {low_stars_day_week}<br>\n" + \
-                            f"📅 Most-of-stars-month / Smallest-of-stars-month:: {high_stars_month} / {low_stars_month}<br>\n" + \
-                            f"📅 Distribution-of-stars-by-month" + \
-                            f"{' (' + str(private_stars) + ' private stars)' if private_stars != 0 else ''} " + \
-                            f"({sum(cnt_month_sum.values())} stars):: {chr(10)}{sp}" + \
-                            f"{sp.join(Q3_print_m) if Q3_print_m else '-'*25}\n{sp}{sp.join(Q1_Q3_print_m)}" + \
-                            f"\n{sp}{sp.join(Q1_print_m) if Q1_print_m else '-'*25}<br>\n" + \
-                            f"📅 Distribution-of-stars-by-year ({sum(cnt_month_sum.values())} stars):: {chr(10)}{sp}" + \
-                            f"{sp.join(Q3_print_y) if Q3_print_y else '-'*25}\n{sp}{sp.join(Q1_Q3_print_y)}" + \
-                            f"\n{sp}{sp.join(Q1_print_y) if Q1_print_y else '-'*25}<br>\n" + \
-                            f"0️⃣ Longest-period-without-add-stars:: {tuple_date_no_stars[0]} — " + \
-                            f"{end_date_no_stars} ({tuple_date_no_stars[1]} days)<br>\n" + \
-                            f"📊 Median-percentage-change (in the last 30 days):: {relative_percentage}<br>\n" + \
-                            f"📊 Average-change-in-fact (in the last 30 days):: {average_change} ({average_change_stars})<br>\n" + \
-                            f"⏳ Date-of-creation:: {created_at} ({created_at_days} days)<br>\n" + \
-                            f"⌛️ Date-update (including hidden update):: {push_}<br>\n" + \
-                            f"📣 Aggressive-marketing:: {marketing}<br>\n" + \
-                            f"🎃 Fake-stars:: {fuckstars}<br>\n" + \
-                            f"📖 Repository-description:: {escape_html(title_repo)}</small></small></span><br>\n" + \
-                            "<br>\n<span class='donate' style='color: white; text-shadow: 0px 0px 20px #333333'>" + \
-                            "<small><small>╭📅 Changes from last scan " + \
-                            f"({dif_time()}) <br>├──{date}<br>└──{time.strftime('%Y-%m-%d_%H:%M', time.localtime())}" + \
-                            "</strong></small></span>\n\n<div>\n<br>\n" + \
-                            f"<a class='but' href='file://{path.replace(repo, '')}dynamic_crossusers.txt' " + \
-                            "title='txt format'>open all cross-users</a>\n<br>\n" + \
-                            f"<a class='but' href='file://{path}/date_users.json' " + \
-                            "title='json format'>open date_all-stars_users</a>\n</div>\n\n<p style='color: white'><small>" + \
-                            "Software developed for a competition<br>©Author: <a href='https://github.com/snooppr' " + \
-                            "target='blank'><img align='center' src='https://github.githubassets.com/favicons/favicon.svg' " + \
-                            "alt='' height='40' width='40'></a></small></p>\n<p class='donate'>\n" + \
-                            "<a href='https://yoomoney.ru/to/4100111364257544' target='blank' title='Was the program useful? " + \
-                            "Support the developer financially.'>💳 DONATE</a></p>\n\n</body>\n\n<body>\n<script>\n" + \
-                            "const body = document.body;\nconst serverImage = " + \
-                            f"'https://raw.githubusercontent.com/snooppr/shotstars/refs/heads/main/images/{b_gr_image}.jpg';\n" + \
-                            f"const localImage = '{file_image}';\n\nconst img = new Image();\nimg.src = serverImage;\n\n" + 
-                            "img.onload = function() {body.style.backgroundImage = `url('${serverImage}')`;};\n" + \
-                            "img.onerror = function() {body.style.backgroundImage = `url('${localImage}')`;};\n</script>\n" + \
-                            "</body>\n\n</html>")
-
-# Сохранение/txt-отчета по убывающим звездам на длинной дистанции. Отчеты в CLI-таблицах.
-        if bool(diff_lst_dn):
-            gener_his_html(diff_lst_dn, html_name=f"{path}/all_gone_stars.html", stars=stars,
-                           title = f"<h2 align='center'>💫_________Total Gone Stars/Date ⇢ ")
-            console.print(table_dn)
+        file_html.write(f"<h2 align='center' style='text-shadow: 0px 0px 13px #84d2ca' >{escape_html(url_repo)}</h2>\n" + \
+                        "<div class='textcols'>\n<div class='textcols-item'>\n" + \
+                        f"<h4 style='color:#32CD32'>🌟 New stars (+{per_stars_up}%):</h4>\n")
 
         if bool(diff_lst_up):
-            gener_his_html(diff_lst_up, html_name=f"{path}/all_new_stars.html", stars=stars,
-                           title = f"<h2 align='center'>🌟_________Total New Stars/Date ↝ ")
-            console.print(table_up)
+            table_up = html_rec(file_html, diff_lst_up, table_up)
+        elif not diff:
+            file_html.write("<p style='color:#d3d3d3'><i>First scan — re-scan later to track new stars.</i></p>\n")
+        else:
+            file_html.write("<p style='color:#d3d3d3'><i>No new stars since last scan.</i></p>\n")
+
+        file_html.write(f"\n<a class='but' href='file://{path}/all_new_stars.html' " + \
+                        "title='open history adding stars'>open history</a>\n" + \
+                        f"\n<a class='but' href='file://{path}/graph_all_new_stars.html' " + \
+                        "title='open all history adding stars'>open graphs (5)</a>\n" + \
+                        "</div>\n\n<div class='textcols-item'>\n<h4 style='color:#fc3f1d'>" + \
+                        f"💫 Gone stars (-{per_stars_dn}%):</h4>\n")
+
+        if bool(diff_lst_dn):
+            table_dn = html_rec(file_html, diff_lst_dn, table_dn)
+        elif not diff:
+            file_html.write("<p style='color:#d3d3d3'><i>First scan — re-scan later to track gone stars.</i></p>\n")
+        else:
+            file_html.write("<p style='color:#d3d3d3'><i>No gone stars since last scan.</i></p>\n")
+
+        sp = "<br>&nbsp;&nbsp;&nbsp;&nbsp;"
+        n_graph = '1' if os.path.isfile(f"{path}/graph_all_gone_stars.html") else "0"
+        file_html.write(f"\n<a class='but' href='file://{path}/all_gone_stars.html' " + \
+                        "title='open history gone stars'>open history</a>\n" + \
+                        f"\n<a class='but' href='file://{path}/graph_all_gone_stars.html' " + \
+                        f"title='open history of calculations gone stars'>open graph ({n_graph})</a>\n" + \
+                        "</div>\n</div>\n\n<br>\n<span class='donate' " + \
+                        "style='color: white; text-shadow: 0px 0px 20px #333333'>" + \
+                        f"<small><strong>\n💾 Size:: ~{size_repo} MB<br>\n" + \
+                        f"✨ GitHub-rating:: {stars} stars<br>\n" + \
+                        f"🌟 Peak-stars-in-date:: {max_stars} / {in_date}<br>\n" + \
+                        f"📈 The-trend-of-adding-stars (forecasting):: {trend}<br>\n" + \
+                        f"📅 Most-of-stars-d.w. / Smallest-of-stars-d.w.:: {high_stars_day_week} / {low_stars_day_week}<br>\n" + \
+                        f"📅 Most-of-stars-month / Smallest-of-stars-month:: {high_stars_month} / {low_stars_month}<br>\n" + \
+                        f"📅 Distribution-of-stars-by-month" + \
+                        f"{' (' + str(private_stars) + ' private stars)' if private_stars != 0 else ''} " + \
+                        f"({sum(cnt_month_sum.values())} stars):: {chr(10)}{sp}" + \
+                        f"{sp.join(Q3_print_m) if Q3_print_m else '-'*25}\n{sp}{sp.join(Q1_Q3_print_m)}" + \
+                        f"\n{sp}{sp.join(Q1_print_m) if Q1_print_m else '-'*25}<br>\n" + \
+                        f"📅 Distribution-of-stars-by-year ({sum(cnt_month_sum.values())} stars):: {chr(10)}{sp}" + \
+                        f"{sp.join(Q3_print_y) if Q3_print_y else '-'*25}\n{sp}{sp.join(Q1_Q3_print_y)}" + \
+                        f"\n{sp}{sp.join(Q1_print_y) if Q1_print_y else '-'*25}<br>\n" + \
+                        f"0️⃣ Longest-period-without-add-stars:: {tuple_date_no_stars[0]} — " + \
+                        f"{end_date_no_stars} ({tuple_date_no_stars[1]} days)<br>\n" + \
+                        f"📊 Median-percentage-change (in the last 30 days):: {relative_percentage}<br>\n" + \
+                        f"📊 Average-change-in-fact (in the last 30 days):: {average_change} ({average_change_stars})<br>\n" + \
+                        f"⏳ Date-of-creation:: {created_at} ({created_at_days} days)<br>\n" + \
+                        f"⌛️ Date-update (including hidden update):: {push_}<br>\n" + \
+                        f"📣 Aggressive-marketing:: {marketing}<br>\n" + \
+                        f"🎃 Fake-stars:: {fuckstars}<br>\n" + \
+                        f"📖 Repository-description:: {escape_html(title_repo)}</small></small></span><br>\n" + \
+                        "<br>\n<span class='donate' style='color: white; text-shadow: 0px 0px 20px #333333'>" + \
+                        "<small><small>╭📅 Changes from last scan " + \
+                        f"({dif_time() if diff else 'first scan'}) <br>├──{date}<br>└──{time.strftime('%Y-%m-%d_%H:%M', time.localtime())}" + \
+                        "</strong></small></span>\n\n<div>\n<br>\n" + \
+                        f"<a class='but' href='file://{path}/date_stars.json' " + \
+                        "title='json format'>open date_all-stars</a>\n</div>\n\n<p style='color: white'><small>" + \
+                        "Software developed for a competition<br>©Author: <a href='https://github.com/snooppr' " + \
+                        "target='blank'><img align='center' src='https://github.githubassets.com/favicons/favicon.svg' " + \
+                        "alt='' height='40' width='40'></a></small></p>\n<p class='donate'>\n" + \
+                        "<a href='https://yoomoney.ru/to/4100111364257544' target='blank' title='Was the program useful? " + \
+                        "Support the developer financially.'>💳 DONATE</a></p>\n\n</body>\n\n<body>\n<script>\n" + \
+                        "const body = document.body;\nconst serverImage = " + \
+                        f"'https://raw.githubusercontent.com/snooppr/shotstars/refs/heads/main/images/{b_gr_image}.jpg';\n" + \
+                        f"const localImage = '{file_image}';\n\nconst img = new Image();\nimg.src = serverImage;\n\n" + 
+                        "img.onload = function() {body.style.backgroundImage = `url('${serverImage}')`;};\n" + \
+                        "img.onerror = function() {body.style.backgroundImage = `url('${localImage}')`;};\n</script>\n" + \
+                        "</body>\n\n</html>")
+
+# Сохранение/txt-отчета по убывающим звездам на длинной дистанции. Отчеты в CLI-таблицах.
+    if bool(diff_lst_dn):
+        gener_his_html(diff_lst_dn, html_name=f"{path}/all_gone_stars.html", stars=stars,
+                       title = f"<h2 align='center'>💫_________Total Gone Stars/Date ⇢ ")
+        console.print(table_dn)
+
+    if bool(diff_lst_up):
+        gener_his_html(diff_lst_up, html_name=f"{path}/all_new_stars.html", stars=stars,
+                       title = f"<h2 align='center'>🌟_________Total New Stars/Date ↝ ")
+        console.print(table_up)
 
 # Создание CLI/HTML графиков.
-        if not Windows:
-            print("")
-            console.rule(f"[bold blue]graph in CLI[/bold blue]", characters="#")
-            print("")
-        for html_file in [[Maximum_stars_in_date, cumulative_datestars], f"{path}/all_gone_stars.html"]:
-            data = agregated_date(html_file)
-            if isinstance(html_file, list):
-                html_file = f"{path}/all_new_stars.html"
-            generate_plots(data, html_file, day_week_stars, months_stars, years_stars, hours_stars, mean_year, mean_days, dif_date)
+    if not Windows:
+        print("")
+        console.rule(f"[bold blue]graph in CLI[/bold blue]", characters="#")
+        print("")
+    for html_file in [[Maximum_stars_in_date, cumulative_datestars], f"{path}/all_gone_stars.html"]:
+        data = agregated_date(html_file)
+        if isinstance(html_file, list):
+            html_file = f"{path}/all_new_stars.html"
+        generate_plots(data, html_file, day_week_stars, months_stars, years_stars, mean_year, mean_days, dif_date)
 
-# Искать пересекающихся пользователей.
-        common_users_found = cross_user_detect(set(lst_new))
-
-        try:
-            webbrowser.open(f"file://{path}/report.html")
-        except Exception:
-            console.print("[bold red]It is impossible to open the web browser due to problems with the operating system.")
+    try:
+        webbrowser.open(f"file://{path}/report.html")
+    except Exception:
+        console.print("[bold red]It is impossible to open the web browser due to problems with the operating system.")
 
     finish(token, stars, report=True)
     win_exit()

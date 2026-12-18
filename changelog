@@ -1,6 +1,34 @@
 ## Shotstars
 
 *********
+**v5.0**
+*********
+
+— Shotstars has switched to the updated GitHub API. Usernames have been removed
+(according to the new GitHub requirements, usernames have been replaced with numbers).
+The function of cross-detection of usernames in intersecting scanned repositories has been removed.
+
+— With the free token, the scanning limits have been increased
+(previously it was impossible to scan repositories with > 40K stars, now there are no restrictions).
+
+— A patch has been added to protect the console in Wayland,
+where an error could occur due to manipulation of the Cyrillic alphabet.
+
+— The speed of scans of any size and repository stars has been increased;
+processing now takes up to approximately five seconds.
+
+— Added the ability to control the “arrow”, “backspace” and “Delete” keys when typing in the console.
+
+— Added a patch for Wayland where the browser would sometimes fail to launch from
+the compiled version of "shotstars_cli.bin".
+
+— The browser with the results now opens immediately after the first scan
+(with the old GitHub API it opened during dif-projects, i.e. when re-scanning).
+
+— Assemblies have been prepared that do not require Python for OS: GNU/Linux and Windows.
+=================================================================================================
+
+*********
 **v4.13**
 *********
 

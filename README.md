@@ -34,15 +34,13 @@ For example, can a web user tell how many stars an interesting Github repository
  ---
 
 ## ⌨️ Native Installation  
-![Static Badge](https://img.shields.io/badge/latest%20v4.13-430094?link=https%3A%2F%2Fraw.githubusercontent.com%2Fsnooppr%2Fshotstars%2Frefs%2Fheads%2Fmain%2Fchangelog)  
+![Static Badge](https://img.shields.io/badge/latest%20v5.0-430094?link=https%3A%2F%2Fraw.githubusercontent.com%2Fsnooppr%2Fshotstars%2Frefs%2Fheads%2Fmain%2Fchangelog)  
 
 
 ```
 $ pip install shotstars
 $ shotstars_cli
 ```
-
-[Important information❗](https://github.com/snooppr/shotstars/issues/13#issuecomment-5937664158)
 
 **Ready-made "Shotstars" builds are provided for OS GNU/Linux & Windows & Termux (Python is not required)**  
 [Download⬇️Shotstars](https://github.com/snooppr/shotstars/releases "download a ready-made assembly for Windows; GNU/Linux or Termux")  
@@ -91,7 +89,7 @@ run a second scan of the same repository.
 
 ## ⛔️ Github restrictions  
 There are scanning restrictions from Github 【**6K stars/hour** from one IP address】.  
-In Shotstars with a Github token [limits are gone](https://github.com/snooppr/shotstars/issues/3) and you can scan repositories up to 【**500K stars/hour**】.  
+In Shotstars with a Github token [limits are gone](https://github.com/snooppr/shotstars/issues/3) and you can scan repositories up to 【**virtually no restrictions**】.  
 Steps to get a token *(**free**)*:  
 1) register for an account on Github (if you don’t already have one);  
 2) open your profile -> settings -> developer settings -> personal acces tokens -> generate new token;  
@@ -130,8 +128,8 @@ Shotstars позволяет следить со стороны за любым 
 - [X] Shotstars создан для людей и работает из коробки, поддержка OS: Windows7+, GNU/Linux, Android *(от пользователя [не требуются](https://github.com/snooppr/shotstars/releases): владения техническими навыками; регистрация/авторизация на Github и даже наличие Python)*.  
 - [X] Shotstars отрабатывает задачи с реактивной скоростью и задаром *(open source, кроссплатформенность, донаты приветствуются)*.  
 
-Существуют ограничения на сканирование со стороны Github 【**6K звезд/час** с одного IP адреса】.  
-В Shotstars с Github-токеном [ограничения уходят](https://github.com/snooppr/shotstars/issues/3) и можно сканировать репозитории до 【**500K звезд/час**】.  
+Существуют ограничения на сканирование со стороны Github 【**~6K звезд/час** с одного IP адреса】.  
+В Shotstars с Github-токеном [ограничения уходят](https://github.com/snooppr/shotstars/issues/3) и можно сканировать репозитории 【**фактически без ограничений**】.  
 Шаги для получения токена *(**бесплатный**)*:  
 1) зарегистрируйте аккаунт на Github (если у вас его еще нет);  
 2) откройте профиль -> settings -> developer settings -> personal acces tokens -> generate new token;  
@@ -233,7 +231,7 @@ Shotstars is awesome, it sees everything. Github says the repository hasn't had 
 
 + **"Gone stars"** — The metric displays those users: who removed their stars from the repository; or deleted their account from the Github platform; or switched their profile to "private" mode - such a profile, like a deleted one, can lead to "404" by link, i.e. Github (not always) completely hides all user activity and their personal page, but such an account can conduct activity that is almost never displayed anywhere except by the account owner (for example, only reactions are displayed). This metric is not calculated for the entire history of the repository, but starts from the date of the first scan. Gone stars for the repository for the period from the penultimate scan to the last scan. The characteristic is calculated based on the frequency of repository scans.  
 
-+ **"Cross-users"** — The metric only displays those overlapping users that overlap in the scanned repositories relative to a specific scanned repository.  
++ **"Cross-users / In version 5+ the metric is removed"** — The metric only displays those overlapping users that overlap in the scanned repositories relative to a specific scanned repository.  
 
  ---
 
