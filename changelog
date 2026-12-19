@@ -26,7 +26,8 @@ the compiled version of "shotstars_cli.bin".
 — The browser with the results now opens immediately after the first scan
 (with the old GitHub API it opened during dif-projects, i.e. when re-scanning).
 
-— Assemblies have been prepared that do not require Python for OS: GNU/Linux and Windows.
+— Assemblies have been prepared that do not require Python for OS:
+GNU/Linux; Windows and Android/Termux.
 =================================================================================================
 
 *********
