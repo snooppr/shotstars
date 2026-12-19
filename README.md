@@ -183,7 +183,7 @@ Shotstars is awesome, it sees everything. Github says the repository hasn't had 
 
 
 <img src="https://raw.githubusercontent.com/snooppr/shotstars/main/images/graphs.png" />  
-<p>Comparison of two repositories based on stellar history. It is clear that the peak of popularity of the first repository has long passed, the development has gone into decline (forks). The second repository is a legend and is steadily gaining popularity.</p>  
+<p>A comparison of two repositories in the same weight class, based on the history of how they’ve garnered "stars." It’s clear that the first repository’s peak popularity is long past, with both its development and its appeal now on the decline. The second repository, by contrast, is a true legend that continues to steadily grow its audience.</p>  
 
 
 <img src="https://raw.githubusercontent.com/snooppr/shotstars/main/images/graphs2.png" />  
