@@ -23,8 +23,8 @@ For example, can a web user tell how many stars an interesting Github repository
 - [X] Shotstars will also provide a short description of the repository.  
 - [X] Shotstars will report the underlying PL of a repository as background in the HTML report.  
 - [X] Shotstars offers a scan history with a selection of previously registered projects for quick checking.  
-- [X] Shotstars generates CLI/HTML reports *(stats, time periods, duplicate user activity, urls and json)*.  
-- [X] Shotstars creates graphs and histograms [with night mode support](https://github.com/snooppr/shotstars/issues/11) *(all star history by date, by month, by year, by hour, by days of the week, cumulative set of stars)*.  
+- [X] Shotstars generates CLI/HTML reports *(stats, time periods, json)*.  
+- [X] Shotstars creates graphs and histograms [with night mode support](https://github.com/snooppr/shotstars/issues/11) *(all star history by date, by month, by year, by days of the week, cumulative set of stars)*.  
 - [X] Shotstars can simulate results, documented hack: a function designed to check the utility's operation *(to make sure)* on dead/stable repositories without moving stars.  
 - [X] Shotstars finds users that overlap across Github projects, including those with hidden/private profiles.  
 - [X] Shotstars calculates to the minute and displays the time when the github rescan restriction is lifted *(if token is not used)*.  
@@ -74,8 +74,7 @@ Research on the promotion of fake stars **/** Исследование про н
 
  ---
 
-## ⚙️ Shotstars supports simulation of results  
-Note that the HTML report is generated when the repository is rescanned. If the user needs to force a specific HTML report, simply enable star simulation. 👇  
+## ⚙️ Shotstars supports simulation of results    
 A documented software hack - or side function designed to test the script on dead/stable repositories without star movement.  
 To simulate the process, the user must scan the new repository once,   
 adding it to the database; randomly delete and add any lines to a file  
@@ -120,10 +119,9 @@ Shotstars позволяет следить со стороны за любым 
 - [X] Shotstars также предоставит краткое описание репозитория.  
 - [X] Shotstars сообщит основной ЯП у репозитория в виде фона в HTML-отчете.  
 - [X] Shotstars предлагает для быстрой проверки историю сканирований с выбором ранее учтенных проектов.
-- [X] Shotstars генерирует CLI/HTML отчеты *(статистика, периоды времени, дублирующая активность пользователей, url's и json)*.  
-- [X] Shotstars создает графики и гистограммы с поддержкой [ночного режима](https://github.com/snooppr/shotstars/issues/11) *(вся история звезд по дате/времени: по месяцам, по годам, по часам, по дням недели, кумулятивный набор звезд)*.  
-- [X] Shotstars умеет имитировать результаты, задокументированный хак: функция, призванная проверить работу утилиты *(удостовериться)* на мертвых/стабильных репозиториях без движения звезд. 
-- [X] Shotstars находит пересекающихся у Github-проектов пользователей, в т.ч. и тех, у кого профиль скрыт/приватный.  
+- [X] Shotstars генерирует CLI/HTML отчеты *(статистика, периоды времени, json)*.  
+- [X] Shotstars создает графики и гистограммы с поддержкой [ночного режима](https://github.com/snooppr/shotstars/issues/11) *(вся история звезд по дате/времени: по месяцам, по годам, по дням недели, кумулятивный набор звезд)*.  
+- [X] Shotstars умеет имитировать результаты, задокументированный хак: функция, призванная проверить работу утилиты *(удостовериться)* на мертвых/стабильных репозиториях без движения звезд.  
 - [X] Shotstars рассчитывает с точностью до минуты и отображает время снятия github-ограничения на повторные сканирования *(если не используется token)*.  
 - [X] Shotstars создан для людей и работает из коробки, поддержка OS: Windows7+, GNU/Linux, Android *(от пользователя [не требуются](https://github.com/snooppr/shotstars/releases): владения техническими навыками; регистрация/авторизация на Github и даже наличие Python)*.  
 - [X] Shotstars отрабатывает задачи с реактивной скоростью и задаром *(open source, кроссплатформенность, донаты приветствуются)*.  
@@ -145,7 +143,7 @@ Github-токен принадлежит пользователю, хранит�
 В Shotstars доступна история сканирований, не нужно теперь каждый раз вводить или копи/пастить url,
 укажите вместо url репозитория ключевое слово `his/history` и выберите цифрой ранее сканируемый репозиторий.  
 
-Обратите внимание, что HTML-отчет создается при повторном сканировании репозитория. Если пользователю требуется принудительно получить особенный HTML-отчет, просто включите [симуляцию](https://github.com/snooppr/shotstars#%EF%B8%8F-shotstars-supports-simulation-of-results) звезд.  
+Если пользователю требуется принудительно получить особенный HTML-отчет, просто включите [симуляцию](https://github.com/snooppr/shotstars#%EF%B8%8F-shotstars-supports-simulation-of-results) звезд.  
 
  ---
 
