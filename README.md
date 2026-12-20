@@ -27,9 +27,9 @@ For example, can a web user tell how many stars an interesting Github repository
 - [X] Shotstars creates graphs and histograms [with night mode support](https://github.com/snooppr/shotstars/issues/11) *(all star history by date, by month, by year, by days of the week, cumulative set of stars)*.  
 - [X] Shotstars can simulate results, documented hack: a function designed to check the utility's operation *(to make sure)* on dead/stable repositories without moving stars.  
 - [X] Shotstars calculates to the minute and displays the time when the github rescan restriction is lifted *(if token is not used)*.  
-- [X] Shotstars is created for people and works out of the box, OS support: Windows7+, GNU/Linux, Android *(the user [does not need](https://github.com/snooppr/shotstars/releases): technical skills; registration/authorization on Github and even the presence of Python)*.  
+- [X] Shotstars is created for people and works out of the box, OS support: Windows7+, GNU/Linux, Android *(the user does not need: technical skills; registration/authorization on Github and even the presence of Python)*.  
 - [X] Shotstars processes tasks with jet speed and for free *(cross-platform open source software, donations are welcome)*.  
-- [ ] Please note that, due to changes in the GitHub API (as of version 5+), the following functionality has been removed: ~~the histogram of star additions by hour, username cross-verification, and the use of usernames themselves (which have been replaced by numbers).~~  
+- [ ] Please note that, due to changes in the GitHub API (as of version 5+), the following functionality has been removed: ~~the [histogram](https://raw.githubusercontent.com/snooppr/shotstars/main/images/graphs2.png) of star additions by hour, username [cross-verification](https://raw.githubusercontent.com/snooppr/shotstars/main/images/cross.png), and the use of [usernames](https://raw.githubusercontent.com/snooppr/shotstars/main/images/CLI.png) themselves (which have been replaced by numbers).~~  
 
  ---
 
@@ -42,7 +42,7 @@ $ pip install shotstars
 $ shotstars_cli
 ```
 
-**Ready-made "Shotstars" builds are provided for OS GNU/Linux & Windows & Termux (Python is not required)**  
+**Alternatively, for the GNU/Linux, Windows, and Android/Termux operating systems, ready-to-use "Shotstars" builds are available (no Python installation required).**  
 [Download⬇️Shotstars](https://github.com/snooppr/shotstars/releases "download a ready-made assembly for Windows; GNU/Linux or Termux")  
 
  ---
@@ -88,7 +88,7 @@ run a second scan of the same repository.
 
 ## ⛔️ Github restrictions  
 There are scanning restrictions from Github 【**6K stars/hour** from one IP address】.  
-In Shotstars with a Github token [limits are gone](https://github.com/snooppr/shotstars/issues/3) and you can scan repositories up to 【**virtually no restrictions**】.  
+In Shotstars with a Github token limits are gone and you can scan repositories up to 【**virtually no restrictions**】.  
 Steps to get a token *(**free**)*:  
 1) register for an account on Github (if you don’t already have one);  
 2) open your profile -> settings -> developer settings -> personal acces tokens -> generate new token;  
@@ -123,12 +123,12 @@ Shotstars позволяет следить со стороны за любым 
 - [X] Shotstars создает графики и гистограммы с поддержкой [ночного режима](https://github.com/snooppr/shotstars/issues/11) *(вся история звезд по дате/времени: по месяцам, по годам, по дням недели, кумулятивный набор звезд)*.  
 - [X] Shotstars умеет имитировать результаты, задокументированный хак: функция, призванная проверить работу утилиты *(удостовериться)* на мертвых/стабильных репозиториях без движения звезд.  
 - [X] Shotstars рассчитывает с точностью до минуты и отображает время снятия github-ограничения на повторные сканирования *(если не используется token)*.  
-- [X] Shotstars создан для людей и работает из коробки, поддержка OS: Windows7+, GNU/Linux, Android *(от пользователя [не требуются](https://github.com/snooppr/shotstars/releases): владения техническими навыками; регистрация/авторизация на Github и даже наличие Python)*.  
+- [X] Shotstars создан для людей и работает из коробки, поддержка OS: Windows7+, GNU/Linux, Android *(от пользователя не требуются: владения техническими навыками; регистрация/авторизация на Github и даже наличие Python)*.  
 - [X] Shotstars отрабатывает задачи с реактивной скоростью и задаром *(open source, кроссплатформенность, донаты приветствуются)*.  
-- [ ] Обратите внимание, что из-за изменений в GitHub-API с весрии 5+ удалён следующий функционал: ~~гисторграмма прибавления звезд по часам; перекрестная проверка username и сами username заменены на числа.~~  
+- [ ] Обратите внимание, что из-за изменений в GitHub-API с весрии 5+ удалён следующий функционал: ~~[гисторграмма]((https://raw.githubusercontent.com/snooppr/shotstars/main/images/graphs2.png)) прибавления звезд по часам; [перекрестная](https://raw.githubusercontent.com/snooppr/shotstars/main/images/cross.png) проверка username и сами [username](https://raw.githubusercontent.com/snooppr/shotstars/main/images/CLI.png) заменены на числа.~~  
 
-Существуют ограничения на сканирование со стороны Github 【**~6K звезд/час** с одного IP адреса】.  
-В Shotstars с Github-токеном [ограничения уходят](https://github.com/snooppr/shotstars/issues/3) и можно сканировать репозитории 【**фактически без ограничений**】.  
+Существуют ограничения на сканирование со стороны Github 【**6K звезд/час** с одного IP адреса】.  
+В Shotstars с Github-токеном ограничения уходят и можно сканировать репозитории 【**фактически безлимит**】.  
 Шаги для получения токена *(**бесплатный**)*:  
 1) зарегистрируйте аккаунт на Github (если у вас его еще нет);  
 2) откройте профиль -> settings -> developer settings -> personal acces tokens -> generate new token;  
@@ -138,7 +138,7 @@ OS GNU/Linux & Android/Termux::
 OS Windows::  
 `C:\Users\{User}\AppData\Local\ShotStars\results\config.ini`.  
 
-Github-токен принадлежит пользователю, хранится локально и никуда не передается и не скачивается.  
+Github-токен принадлежит пользователю, хранится локально, никуда не передается и не скачивается.  
 Парсить можно, как свои, так и сторонние репозитории *(по умолчанию регистрация/авторизация/токен не требуются)*.  
 
 В Shotstars доступна история сканирований, не нужно теперь каждый раз вводить или копи/пастить url,
