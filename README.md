@@ -15,7 +15,7 @@ For example, can a web user tell how many stars an interesting Github repository
 - [X] Shotstars will help find and expose naked kings and their retinue *(fact: stars in some repositories are inflated).*  
 - [X] Shotstars calculates parameters: aggressive marketing, projected growth, fake stars, peak of popularity and its date.  
 - [X] Shotstars will calculate progress or regression over the last month *(median - trend in percentage change and average - calculated in fact in times).*  
-- [X] Shotstars Shotstars will calculate the names of the months that had the most and the least stars *(mode / anti-mode)*, and will also display the entire history of stars by quartiles, a similar calculation is made by year.  
+- [X] Shotstars will calculate the names of the months that had the most and the least stars *(mode / anti-mode)*, and will also display the entire history of stars by quartiles, a similar calculation is made by year.  
 - [X] Shotstars will output the longest period of time without adding stars.  
 - [X] Shotstars scans repositories for stars added and removed with statistics for a selected time period.  
 - [X] Shotstars reports the real date of the repository *(fact: developers can declare/fake/change the date of their projects commits, but Shotstars will not fool them, the utility will display real numbers)*.  
@@ -92,7 +92,7 @@ In Shotstars with a Github token limits are gone and you can scan repositories u
 Steps to get a token *(**free**)*:  
 1) register for an account on Github (if you don’t already have one);  
 2) open your profile -> settings -> developer settings -> personal acces tokens -> generate new token;  
-3) insert the resulting token (string) into in the field instead of 'None'  
+3) insert the resulting token (string) into the field instead of 'None'  
 GNU/Linux & Android/Termux::  
 `/home/{user}/.ShotStars/results/config.ini`  
 OS Windows::  
@@ -111,7 +111,7 @@ Shotstars позволяет следить со стороны за любым 
 - [X] Shotstars поможет найти и разоблачить голых королей и их свиту *(факт: звезды в некоторых репозиториях накручивают)*.  
 - [X] Shotstars рассчитывает параметры: агрессивный маркетинг, прогнозируемый рост, фейковые звезды, пик популярности и его дата.  
 - [X] Shotstars рассчитает прогресс или регресс за последний месяц *(медиану — тенденцию в процентном изменении и среднее — рассчитанное по факту в разах).*  
-- [X] Shotstars вычислит имена месяцев, в которых было всех больше и всех меньше получено звезд *(мода / анти-мода)*, а также раскрасит всю историю звезд по квартилям, аналогичный расчет и по годам.  
+- [X] Shotstars вычислит имена месяцев, в которых было всех больше и всех меньше получено звезд *(мода / антимода)*, а также раскрасит всю историю звезд по квартилям, аналогичный расчет и по годам.  
 - [X] Shotstars выведет самый протяженный период времени без прибавления звезд *(черная полоса)*.  
 - [X] Shotstars проверяет репозитории на предмет прибавления и убавления звезд со статистикой за выбранный период времени.  
 - [X] Shotstars сообщает реальную дату создания репозитория *(факт: разработчики могут заявлять/подделывать/изменять дату создания своих проектов и коммитов, но Shotstars им не обмануть, утилита отобразит реальные цифры)*.  
@@ -125,13 +125,13 @@ Shotstars позволяет следить со стороны за любым 
 - [X] Shotstars рассчитывает с точностью до минуты и отображает время снятия github-ограничения на повторные сканирования *(если не используется token)*.  
 - [X] Shotstars создан для людей и работает из коробки, поддержка OS: Windows7+, GNU/Linux, Android *(от пользователя не требуются: владения техническими навыками; регистрация/авторизация на Github и даже наличие Python)*.  
 - [X] Shotstars отрабатывает задачи с реактивной скоростью и задаром *(open source, кроссплатформенность, донаты приветствуются)*.  
-- [ ] Обратите внимание, что из-за изменений в GitHub-API с весрии 5+ удалён следующий функционал: ~~[гисторграмма](https://raw.githubusercontent.com/snooppr/shotstars/main/images/graphs2.png) прибавления звезд по часам; [перекрестная](https://raw.githubusercontent.com/snooppr/shotstars/main/images/cross.png) проверка username и сами [username](https://raw.githubusercontent.com/snooppr/shotstars/main/images/CLI.png) заменены на числа.~~  
+- [ ] Обратите внимание, что из-за изменений в GitHub-API с версии 5+ удалён следующий функционал: ~~[гистограмма](https://raw.githubusercontent.com/snooppr/shotstars/main/images/graphs2.png) прибавления звезд по часам; [перекрестная](https://raw.githubusercontent.com/snooppr/shotstars/main/images/cross.png) проверка usernames и сами [username](https://raw.githubusercontent.com/snooppr/shotstars/main/images/CLI.png) заменены на числа.~~  
 
 Существуют ограничения на сканирование со стороны Github 【**6K звезд/час** с одного IP адреса】.  
 В Shotstars с Github-токеном ограничения уходят и можно сканировать репозитории 【**фактически безлимит**】.  
 Шаги для получения токена *(**бесплатный**)*:  
 1) зарегистрируйте аккаунт на Github (если у вас его еще нет);  
-2) откройте профиль -> settings -> developer settings -> personal acces tokens -> generate new token;  
+2) откройте профиль -> settings -> developer settings -> personal acces tokenss -> generate new token;  
 3) полученный токен (строку) вставьте в поле заместо 'None' в файл  
 OS GNU/Linux & Android/Termux::  
 `/home/{user}/.ShotStars/results/config.ini`  
@@ -141,7 +141,7 @@ OS Windows::
 Github-токен принадлежит пользователю, хранится локально, никуда не передается и не скачивается.  
 Парсить можно, как свои, так и сторонние репозитории *(по умолчанию регистрация/авторизация/токен не требуются)*.  
 
-В Shotstars доступна история сканирований, не нужно теперь каждый раз вводить или копи/пастить url,
+В Shotstars доступна история сканирований, не нужно теперь каждый раз вводить или копипастить url,
 укажите вместо url репозитория ключевое слово `his/history` и выберите цифрой ранее сканируемый репозиторий.  
 
 Если пользователю требуется принудительно получить особенный HTML-отчет, просто включите [симуляцию](https://github.com/snooppr/shotstars#%EF%B8%8F-shotstars-supports-simulation-of-results) звезд.  
@@ -208,7 +208,7 @@ Shotstars is awesome, it sees everything. Github says the repository hasn't had 
 
 + **"The-trend-of-adding-stars (forecasting)"** — The metric displays the predicted increase in stars per day based on the repository history and algorithm.  
 
-+ **"Most-of-stars-d.w. / Smallest-of-stars-d.w."** — The metric displays the calculation of two days of the week for the entire history of the repository (the most profitable day of the week by stars and the day with the least number of stars, mod/anti-mod).  
++ **"Most-of-stars-d.w. / Smallest-of-stars-d.w."** — The metric displays the calculation of two days of the week for the entire history of the repository (the most profitable day of the week by stars and the day with the least number of stars, mode/anti-mode).  
 
 + **"Most-of-stars-month / Smallest-of-stars-month"** — The metric displays the calculation of two months in the entire history of the repository (the most profitable month by stars and the month with the least stars, mode / anti-mode).  
 
